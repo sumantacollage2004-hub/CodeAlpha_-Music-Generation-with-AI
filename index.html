@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ARIA — AI Music Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <!-- Ambient background layers -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <canvas id="particleCanvas"></canvas>
+
+  <div class="app">
+
+    <!-- ── HEADER ── -->
+    <header class="header">
+      <div class="header-left">
+        <div class="brand">
+          <span class="brand-symbol">◈</span>
+          <div>
+            <h1 class="brand-name">ARIA</h1>
+            <p class="brand-sub">Artificial Rhythmic Intelligence Architecture</p>
+          </div>
+        </div>
+      </div>
+      <nav class="header-nav">
+        <span class="nav-pill active" data-tab="generate">Generate</span>
+        <span class="nav-pill" data-tab="piano">Piano Roll</span>
+        <span class="nav-pill" data-tab="model">Model Info</span>
+      </nav>
+      <div class="header-right">
+        <div class="status-capsule">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Ready</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ── MAIN ── -->
+    <main class="main">
+
+      <!-- ══ TAB: GENERATE ══ -->
+      <section class="tab-panel active" id="tab-generate">
+
+        <!-- Left: Controls -->
+        <div class="panel controls-panel">
+          <h2 class="panel-title">◈ Composition Settings</h2>
+
+          <div class="control-group">
+            <label class="ctrl-label">Genre / Style</label>
+            <div class="genre-grid" id="genreGrid">
+              <button class="genre-btn active" data-genre="classical">Classical</button>
+              <button class="genre-btn" data-genre="jazz">Jazz</button>
+              <button class="genre-btn" data-genre="blues">Blues</button>
+              <button class="genre-btn" data-genre="ambient">Ambient</button>
+              <button class="genre-btn" data-genre="baroque">Baroque</button>
+              <button class="genre-btn" data-genre="romantic">Romantic</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="ctrl-label">Key / Scale</label>
+            <div class="row-2">
+              <select class="ctrl-select" id="keySelect">
+                <option value="C">C</option><option value="D">D</option>
+                <option value="E">E</option><option value="F">F</option>
+                <option value="G">G</option><option value="A">A</option>
+                <option value="B">B</option><option value="Bb">B♭</option>
+                <option value="Eb">E♭</option><option value="Ab">A♭</option>
+              </select>
+              <select class="ctrl-select" id="scaleSelect">
+                <option value="major">Major</option>
+                <option value="minor">Natural Minor</option>
+                <option value="harmonic">Harmonic Minor</option>
+                <option value="dorian">Dorian</option>
+                <option value="pentatonic">Pentatonic</option>
+                <option value="blues">Blues</option>
+                <option value="chromatic">Chromatic</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="ctrl-label">Tempo — <span id="tempoVal">120</span> BPM</label>
+            <input type="range" class="ctrl-range" id="tempoRange" min="40" max="220" value="120"/>
+          </div>
+
+          <div class="control-group">
+            <label class="ctrl-label">Sequence Length — <span id="lenVal">32</span> notes</label>
+            <input type="range" class="ctrl-range" id="lenRange" min="8" max="128" value="32" step="4"/>
+          </div>
+
+          <div class="control-group">
+            <label class="ctrl-label">Temperature (Creativity) — <span id="tempVal">0.8</span></label>
+            <input type="range" class="ctrl-range" id="tempRange" min="0.1" max="2.0" value="0.8" step="0.1"/>
+            <div class="range-labels"><span>Structured</span><span>Wild</span></div>
+          </div>
+
+          <div class="control-group">
+            <label class="ctrl-label">Instrument</label>
+            <select class="ctrl-select" id="instrumentSelect">
+              <option value="piano">Grand Piano</option>
+              <option value="strings">Strings</option>
+              <option value="vibraphone">Vibraphone</option>
+              <option value="organ">Pipe Organ</option>
+              <option value="synth">Synth Pad</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label class="ctrl-label">Polyphony</label>
+            <select class="ctrl-select" id="polySelect">
+              <option value="melody">Melody Only</option>
+              <option value="harmony">Melody + Harmony</option>
+              <option value="full">Full Arrangement</option>
+            </select>
+          </div>
+
+          <!-- Generate button -->
+          <button class="generate-btn" id="generateBtn">
+            <span class="gen-icon">◈</span>
+            <span id="genBtnText">Generate Composition</span>
+          </button>
+        </div>
+
+        <!-- Right: Visualizer + Playback -->
+        <div class="panel output-panel">
+          <h2 class="panel-title">◈ Generated Sequence</h2>
+
+          <!-- Waveform / bars visualizer -->
+          <div class="visualizer-wrap">
+            <canvas id="vizCanvas" width="600" height="140"></canvas>
+            <div class="viz-overlay" id="vizOverlay">
+              <span class="viz-placeholder">◈ awaiting generation…</span>
+            </div>
+          </div>
+
+          <!-- Mini piano roll preview -->
+          <div class="roll-preview" id="rollPreview">
+            <div class="roll-empty">No sequence generated yet</div>
+          </div>
+
+          <!-- Sequence display -->
+          <div class="sequence-display" id="seqDisplay">
+            <div class="seq-empty">Generate a composition to see note sequences…</div>
+          </div>
+
+          <!-- Playback controls -->
+          <div class="playback-bar">
+            <div class="playback-info">
+              <span class="pb-label" id="pbGenre">—</span>
+              <span class="pb-sep">·</span>
+              <span class="pb-label" id="pbKey">—</span>
+              <span class="pb-sep">·</span>
+              <span class="pb-label" id="pbTempo">— BPM</span>
+            </div>
+            <div class="pb-controls">
+              <button class="pb-btn" id="playBtn" disabled title="Play">▶</button>
+              <button class="pb-btn" id="stopBtn" disabled title="Stop">■</button>
+              <button class="pb-btn" id="loopBtn" disabled title="Loop">↺</button>
+              <div class="volume-wrap">
+                <span class="vol-icon">♪</span>
+                <input type="range" class="vol-range" id="volRange" min="0" max="1" step="0.05" value="0.7"/>
+              </div>
+            </div>
+            <div class="pb-actions">
+              <button class="action-btn" id="regenBtn" disabled>Regenerate</button>
+              <button class="action-btn" id="exportBtn" disabled>Export MIDI</button>
+              <button class="action-btn" id="exportWavBtn" disabled>Export WAV</button>
+            </div>
+          </div>
+
+          <!-- Training progress (simulated) -->
+          <div class="training-section" id="trainingSection" style="display:none">
+            <div class="train-header">
+              <span class="train-label">LSTM Model Training</span>
+              <span class="train-epoch" id="trainEpoch">Epoch 0/50</span>
+            </div>
+            <div class="train-bar-track">
+              <div class="train-bar-fill" id="trainBarFill"></div>
+            </div>
+            <div class="train-metrics">
+              <span>Loss: <b id="trainLoss">—</b></span>
+              <span>Accuracy: <b id="trainAcc">—</b></span>
+              <span>Val Loss: <b id="trainValLoss">—</b></span>
+            </div>
+            <canvas id="lossCanvas" width="500" height="80"></canvas>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ══ TAB: PIANO ROLL ══ -->
+      <section class="tab-panel" id="tab-piano">
+        <div class="panel piano-full">
+          <h2 class="panel-title">◈ Piano Roll Editor</h2>
+          <div class="piano-roll-container">
+            <div class="piano-keys" id="pianoKeys"></div>
+            <div class="roll-scroll-wrap">
+              <canvas id="pianoRollCanvas" width="900" height="480"></canvas>
+            </div>
+          </div>
+          <div class="roll-controls">
+            <button class="action-btn" id="rollPlayBtn">▶ Play Roll</button>
+            <button class="action-btn" id="rollClearBtn">✕ Clear</button>
+            <label class="ctrl-label">Zoom: <input type="range" id="rollZoom" min="1" max="4" step="0.5" value="1" style="width:80px;vertical-align:middle"/></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ TAB: MODEL INFO ══ -->
+      <section class="tab-panel" id="tab-model">
+        <div class="panel model-full">
+          <h2 class="panel-title">◈ Model Architecture</h2>
+          <div class="model-grid">
+            <div class="model-card">
+              <div class="mc-icon">⬡</div>
+              <h3>Data Pipeline</h3>
+              <ul>
+                <li>MIDI file ingestion (music21 compatible)</li>
+                <li>Note → integer encoding (pitch, duration, velocity)</li>
+                <li>Sliding window sequences (length = 64)</li>
+                <li>One-hot encoding for training</li>
+                <li>Genre-conditional embeddings</li>
+              </ul>
+            </div>
+            <div class="model-card">
+              <div class="mc-icon">⬡</div>
+              <h3>LSTM Architecture</h3>
+              <ul>
+                <li>Input Layer: 128 × sequence_len</li>
+                <li>LSTM Layer 1: 512 units + dropout(0.3)</li>
+                <li>LSTM Layer 2: 256 units + dropout(0.3)</li>
+                <li>Dense Layer: 128 units (ReLU)</li>
+                <li>Output: Softmax over note vocabulary</li>
+              </ul>
+            </div>
+            <div class="model-card">
+              <div class="mc-icon">⬡</div>
+              <h3>Training Config</h3>
+              <ul>
+                <li>Optimizer: Adam (lr=0.001)</li>
+                <li>Loss: Categorical Crossentropy</li>
+                <li>Batch size: 64</li>
+                <li>Epochs: 50–200</li>
+                <li>Early stopping (patience=10)</li>
+              </ul>
+            </div>
+            <div class="model-card">
+              <div class="mc-icon">⬡</div>
+              <h3>Generation</h3>
+              <ul>
+                <li>Temperature sampling (0.1–2.0)</li>
+                <li>Nucleus (top-p) sampling</li>
+                <li>Genre-conditioned seed selection</li>
+                <li>Harmony generation (chord inference)</li>
+                <li>MIDI export via JZZ / Web MIDI API</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="arch-diagram" id="archDiagram">
+            <canvas id="archCanvas" width="860" height="200"></canvas>
+          </div>
+
+          <div class="genre-patterns">
+            <h3 class="panel-title" style="margin-bottom:16px">◈ Genre Pattern Analysis</h3>
+            <div class="gp-grid" id="gpGrid"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- External libs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <script src="model.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
